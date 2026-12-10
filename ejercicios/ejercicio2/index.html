@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de pedido</title>
+<style>
+  body{font-family:Verdana,sans-serif;background:#eef3f1;color:#16302b;max-width:420px;margin:32px auto;padding:0 16px}
+  label{display:block;margin-top:12px}
+  input,button{width:100%;box-sizing:border-box;padding:10px;margin-top:4px;font:inherit;border:1px solid #7a948d;border-radius:4px}
+  button{background:#16604f;color:#fff;margin-top:18px;cursor:pointer}
+  #resultado{margin-top:20px;background:#fff;padding:0 16px;border-radius:4px}
+  .error{color:#a11d1d}
+</style>
+</head>
+<body>
+  <h1>Registro de pedido</h1>
+  <form id="formPedido" novalidate>
+    <label>Nombre del cliente <input id="cliente" type="text"></label>
+    <label>Producto <input id="producto" type="text"></label>
+    <label>Cantidad <input id="cantidad" type="number" min="1" step="1"></label>
+    <label>Precio unitario (S/) <input id="precio" type="number" min="0.01" step="0.01"></label>
+    <button type="submit">Registrar pedido</button>
+  </form>
+  <div id="resultado" aria-live="polite"></div>
+
+<script>
+const IGV = 0.18;
+const DESCUENTO = 0.10;
+const MONTO_MINIMO = 200;
+
+const redondear = (n) => Math.round(n * 100) / 100;
+const leer = (id) => document.getElementById(id).value.trim();
+
+function validar(cliente, producto, cantidad, precio) {
+  if (!cliente || !producto || !cantidad || !precio) {
+    throw new Error("Complete todos los campos.");
+  } else if (!Number.isInteger(Number(cantidad)) || Number(cantidad) <= 0) {
+    throw new Error("La cantidad debe ser un número entero mayor que cero.");
+  } else if (!(Number(precio) > 0)) {
+    throw new Error("El precio debe ser mayor que cero.");
+  }
+}
+
+function calcularPedido(cliente, producto, cantidad, precio) {
+  const subtotal = redondear(cantidad * precio);
+  const igv = redondear(subtotal * IGV);
+  const total = redondear(subtotal + igv);
+  let descuento = 0;
+  if (total > MONTO_MINIMO) {
+    descuento = redondear(total * DESCUENTO);
+  }
+  const totalPagar = redondear(total - descuento);
+  return { cliente, producto, cantidad, precioUnitario: precio, subtotal, igv, total, descuento, totalPagar };
+}
+
+function mostrar(pedido) {
+  const filas = [
+    ["Cliente", pedido.cliente],
+    ["Producto", pedido.producto],
+    ["Cantidad", pedido.cantidad],
+    ["Precio unitario", "S/ " + pedido.precioUnitario.toFixed(2)],
+    ["Subtotal", "S/ " + pedido.subtotal.toFixed(2)],
+    ["IGV (18%)", "S/ " + pedido.igv.toFixed(2)],
+    ["Total", "S/ " + pedido.total.toFixed(2)],
+    ["Descuento (10%)", "S/ " + pedido.descuento.toFixed(2)],
+    ["Total a pagar", "S/ " + pedido.totalPagar.toFixed(2)]
+  ];
+  const caja = document.getElementById("resultado");
+  caja.replaceChildren(...filas.map(([titulo, valor]) => {
+    const p = document.createElement("p");
+    p.textContent = `${titulo}: ${valor}`;
+    return p;
+  }));
+}
+
+document.getElementById("formPedido").addEventListener("submit", (e) => {
+  e.preventDefault();
+  try {
+    const cliente = leer("cliente");
+    const producto = leer("producto");
+    const cantidad = leer("cantidad");
+    const precio = leer("precio");
+    validar(cliente, producto, cantidad, precio);
+    const pedido = calcularPedido(cliente, producto, Number(cantidad), Number(precio));
+    mostrar(pedido);
+    console.log(JSON.stringify(pedido, null, 2));
+  } catch (error) {
+    const p = document.createElement("p");
+    p.className = "error";
+    p.textContent = error.message;
+    document.getElementById("resultado").replaceChildren(p);
+    console.error(error.message);
+  }
+});
+</script>
+</body>
+</html>
